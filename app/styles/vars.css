@@ -1,0 +1,37 @@
+:root {
+  /* colors */
+  --fg: #0f1012;
+  --fg-secondary: #5c5f66;
+
+  --bg: #ffffff;
+  --bg-secondary: #f5f5f5;
+  --bg-tertiary: #e8e8e8;
+
+  --primary: #0057ff;
+  --primary-hover: #004bde;
+  --primary-fg: #ffffff;
+
+  --border: #eaeaea;
+
+  --danger: #e5484d;
+  --success: #00a86b;
+
+  /* radii */
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* sizes */
+  --header-h: 60px;
+
+  /* spacing */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+
+  /* typography */
+  --fs-xs: 12.5px;
+  --fs-sm: 15px;
+  --fs-md: 20px;
+}
