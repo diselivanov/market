@@ -1,0 +1,27 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-2) var(--sp-3);
+  border: none;
+  border-radius: var(--radius-md);
+  transition: background 0.1s ease;
+}
+
+.primary {
+  color: var(--primary-fg);
+  background: var(--primary);
+}
+
+.primary:hover {
+  background: var(--primary-hover);
+}
+
+.secondary {
+  color: var(--fg);
+  background: var(--bg-secondary);
+}
+
+.secondary:hover {
+  background: var(--bg-tertiary);
+}

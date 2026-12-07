@@ -1,0 +1,23 @@
+.alert {
+  position: fixed;
+  top: var(--sp-4);
+  left: 50%;
+  z-index: 1000;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-lg);
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(8px) saturate(180%);
+  color: var(--primary-fg);
+  font-size: var(--fs-xs);
+  opacity: 0;
+  transform: translate(-50%, -12px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+  pointer-events: none;
+}
+
+.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
