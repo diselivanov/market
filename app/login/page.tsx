@@ -1,3 +1,5 @@
+import LoginForm from './LoginForm';
+
 export default function LoginPage() {
-  return <div>Страница входа</div>;
+  return <LoginForm />;
 }
