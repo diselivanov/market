@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { TOKEN_COOKIE, verifyToken } from '@/app/lib/auth/jwt';
 
 const guestRoutes = ['/login', '/register'];
-const authRoutes = ['/profile'];
+const authRoutes = ['/profile', '/products/new'];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -22,5 +22,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/login', '/register', '/profile'],
+  matcher: ['/login', '/register', '/profile', '/products/new'],
 };

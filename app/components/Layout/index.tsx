@@ -16,6 +16,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <nav className={styles.nav}>
           {user ? (
             <>
+              <Link className={styles.link} href="/products/new">
+                Создать товар
+              </Link>
               <LogoutButton />
               <Link className={styles.link} href="/profile">
                 Профиль
