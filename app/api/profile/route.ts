@@ -37,6 +37,7 @@ export async function POST(request: Request) {
       id: updated.id,
       name: updated.name,
       email: updated.email,
+      avatar: updated.avatar,
     },
   });
 }
