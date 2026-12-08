@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/prisma';
-import { getSessionUserId } from '@/app/lib/auth/session';
+import { getCurrentUser } from '@/app/lib/auth/user';
 import { productSchema } from '@/app/lib/schemas/product';
 
 export async function POST(request: Request) {
-  const userId = await getSessionUserId();
-  if (!userId) {
+  const user = await getCurrentUser();
+  if (!user) {
     return NextResponse.json({ error: 'Не авторизован' }, { status: 401 });
+  }
+  if (user.role !== 'ADMIN') {
+    return NextResponse.json({ error: 'Нет доступа' }, { status: 403 });
   }
 
   const body = await request.json();
@@ -22,7 +25,7 @@ export async function POST(request: Request) {
   const product = await prisma.product.create({
     data: {
       ...parsed.data,
-      authorId: userId,
+      authorId: user.id,
     },
   });
 

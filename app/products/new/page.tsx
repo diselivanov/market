@@ -1,10 +1,11 @@
 import { redirect } from 'next/navigation';
-import { getSessionUserId } from '@/app/lib/auth/session';
+import { getCurrentUser } from '@/app/lib/auth/user';
 import ProductForm from './ProductForm';
 
 export default async function NewProductPage() {
-  const userId = await getSessionUserId();
-  if (!userId) redirect('/login');
+  const user = await getCurrentUser();
+  if (!user) redirect('/login');
+  if (user.role !== 'ADMIN') redirect('/');
 
   return <ProductForm />;
 }

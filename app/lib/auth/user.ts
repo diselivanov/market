@@ -6,6 +6,6 @@ export async function getCurrentUser() {
   if (!id) return null;
   return prisma.user.findUnique({
     where: { id },
-    select: { id: true, name: true, email: true, avatar: true },
+    select: { id: true, name: true, email: true, avatar: true, role: true },
   });
 }
