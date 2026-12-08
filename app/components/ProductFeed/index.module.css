@@ -1,0 +1,12 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--sp-4);
+}
+
+.sentinel {
+  padding: var(--sp-5);
+  text-align: center;
+  color: var(--fg-secondary);
+  font-size: var(--fs-xs);
+}

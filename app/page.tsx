@@ -1,12 +1,17 @@
 import { prisma } from '@/app/lib/prisma';
-import ProductCard from '@/app/components/ProductCard';
+import ProductFeed from '@/app/components/ProductFeed';
 import styles from './page.module.css';
+
+const PAGE_SIZE = 20;
 
 export default async function Home() {
   const products = await prisma.product.findMany({
     orderBy: { createdAt: 'desc' },
     include: { images: { orderBy: { order: 'asc' } } },
+    take: PAGE_SIZE,
   });
+
+  const total = await prisma.product.count();
 
   return (
     <div className={styles.page}>
@@ -14,11 +19,10 @@ export default async function Home() {
       {products.length === 0 ? (
         <div className={styles.empty}>Товаров пока нет</div>
       ) : (
-        <div className={styles.grid}>
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
+        <ProductFeed
+          initial={products}
+          initialHasMore={products.length < total}
+        />
       )}
     </div>
   );
