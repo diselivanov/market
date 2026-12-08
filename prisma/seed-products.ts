@@ -84,6 +84,14 @@ function buildDescription(item: string, category: string) {
   return parts.join(' ');
 }
 
+function randomImageUrl(seed: string, index: number) {
+  return `https://picsum.photos/seed/${seed}-${index}/600/600`;
+}
+
+function shortSeed() {
+  return Math.random().toString(36).slice(2, 8);
+}
+
 async function main() {
   const admin = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
   if (!admin) {
@@ -97,6 +105,7 @@ async function main() {
     description: string;
     price: number;
     authorId: string;
+    images: { create: { url: string; order: number }[] };
   }[] = [];
 
   while (data.length < 200) {
@@ -107,15 +116,25 @@ async function main() {
     if (used.has(title)) continue;
     used.add(title);
 
+    const imagesCount = randInt(2, 5);
+    const seed = shortSeed();
+    const images = Array.from({ length: imagesCount }, (_, i) => ({
+      url: randomImageUrl(seed, i),
+      order: i,
+    }));
+
     data.push({
       title,
       description: buildDescription(item, cat.name),
       price: randInt(299, 9990),
       authorId: admin.id,
+      images: { create: images },
     });
   }
 
-  await prisma.product.createMany({ data });
+  for (const item of data) {
+    await prisma.product.create({ data: item });
+  }
 
   console.log('Готово. Добавлено 200 товаров.');
 }

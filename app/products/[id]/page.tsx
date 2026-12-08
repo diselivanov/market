@@ -1,0 +1,62 @@
+import { notFound } from 'next/navigation';
+import Image from 'next/image';
+import { prisma } from '@/app/lib/prisma';
+import ProductGallery from './ProductGallery';
+import styles from './page.module.css';
+
+type Props = {
+  params: Promise<{ id: string }>;
+};
+
+export default async function ProductPage({ params }: Props) {
+  const { id } = await params;
+
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: {
+      images: { orderBy: { order: 'asc' } },
+      author: { select: { id: true, name: true, avatar: true } },
+    },
+  });
+
+  if (!product) notFound();
+
+  return (
+    <div className={styles.page}>
+      <ProductGallery images={product.images} title={product.title} />
+      <div className={styles.info}>
+        <h1 className={styles.title}>{product.title}</h1>
+        <div className={styles.price}>
+          {product.price.toLocaleString('ru-RU')} ₽
+        </div>
+        <div className={styles.date}>
+          {product.createdAt.toLocaleDateString('ru-RU', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          })}
+        </div>
+        {product.description && (
+          <p className={styles.description}>{product.description}</p>
+        )}
+        <div className={styles.author}>
+          {product.author.avatar ? (
+            <Image
+              src={product.author.avatar}
+              alt={product.author.name}
+              width={40}
+              height={40}
+              className={styles.avatar}
+              unoptimized
+            />
+          ) : (
+            <div className={styles.avatarEmpty}>
+              {product.author.name.charAt(0).toUpperCase()}
+            </div>
+          )}
+          <span className={styles.authorName}>{product.author.name}</span>
+        </div>
+      </div>
+    </div>
+  );
+}

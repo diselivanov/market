@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import styles from './index.module.css';
 
 type Props = {
@@ -34,7 +35,7 @@ export default function ProductCard({ product }: Props) {
   const cover = product.images[index]?.url;
 
   return (
-    <div className={styles.card}>
+    <Link href={`/products/${product.id}`} className={styles.card}>
       <div
         ref={wrapRef}
         className={styles.imageWrap}
@@ -70,6 +71,6 @@ export default function ProductCard({ product }: Props) {
         <p className={styles.title}>{product.title}</p>
         <div className={styles.price}>{formatPrice(product.price)} ₽</div>
       </div>
-    </div>
+    </Link>
   );
 }
