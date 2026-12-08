@@ -15,7 +15,12 @@ export default async function Layout({ children }: { children: ReactNode }) {
         </Link>
         <nav className={styles.nav}>
           {user ? (
-            <LogoutButton />
+            <>
+              <LogoutButton />
+              <Link className={styles.link} href="/profile">
+                Профиль
+              </Link>
+            </>
           ) : (
             <>
               <Link className={styles.link} href="/register">
