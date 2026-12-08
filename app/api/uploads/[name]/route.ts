@@ -21,14 +21,19 @@ export async function GET(
     return new NextResponse(null, { status: 404 });
   }
 
-  const dir = path.join(process.cwd(), 'uploads', 'avatars');
+  const dirs = [
+    path.join(process.cwd(), 'uploads', 'avatars'),
+    path.join(process.cwd(), 'uploads', 'products'),
+  ];
 
-  try {
-    const file = await readFile(path.join(dir, name));
-    return new NextResponse(file, {
-      headers: { 'Content-Type': type },
-    });
-  } catch {}
+  for (const dir of dirs) {
+    try {
+      const file = await readFile(path.join(dir, name));
+      return new NextResponse(file, {
+        headers: { 'Content-Type': type },
+      });
+    } catch {}
+  }
 
   return new NextResponse(null, { status: 404 });
 }

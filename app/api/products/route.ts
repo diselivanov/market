@@ -1,7 +1,23 @@
 import { NextResponse } from 'next/server';
+import { writeFile, mkdir } from 'fs/promises';
+import path from 'path';
+import { randomUUID } from 'crypto';
 import { prisma } from '@/app/lib/prisma';
 import { getCurrentUser } from '@/app/lib/auth/user';
-import { productSchema } from '@/app/lib/schemas/product';
+import {
+  MAX_IMAGES,
+  MAX_IMAGE_SIZE,
+  ALLOWED_IMAGE_TYPES,
+} from '@/app/lib/schemas/product';
+import { z } from 'zod';
+
+const serverSchema = z.object({
+  title: z.string().trim().min(1, 'Введите название'),
+  description: z.string().trim().optional(),
+  price: z.coerce.number().int().min(0, 'Цена не может быть отрицательной'),
+});
+
+const PRODUCT_DIR = path.join(process.cwd(), 'uploads', 'products');
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -12,8 +28,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Нет доступа' }, { status: 403 });
   }
 
-  const body = await request.json();
-  const parsed = productSchema.safeParse(body);
+  const form = await request.formData();
+
+  const parsed = serverSchema.safeParse({
+    title: form.get('title'),
+    description: form.get('description') || undefined,
+    price: form.get('price'),
+  });
 
   if (!parsed.success) {
     return NextResponse.json(
@@ -22,11 +43,54 @@ export async function POST(request: Request) {
     );
   }
 
+  const files = form
+    .getAll('images')
+    .filter((f): f is File => f instanceof File);
+
+  if (files.length < 1) {
+    return NextResponse.json(
+      { error: 'Добавьте минимум 1 фото' },
+      { status: 400 },
+    );
+  }
+  if (files.length > MAX_IMAGES) {
+    return NextResponse.json(
+      { error: `Максимум ${MAX_IMAGES} фото` },
+      { status: 400 },
+    );
+  }
+  for (const file of files) {
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      return NextResponse.json(
+        { error: 'Допустимы JPG, PNG, WEBP' },
+        { status: 400 },
+      );
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      return NextResponse.json({ error: 'Файл больше 5 МБ' }, { status: 400 });
+    }
+  }
+
+  await mkdir(PRODUCT_DIR, { recursive: true });
+
+  const urls: string[] = [];
+  for (const file of files) {
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
+    const filename = `${randomUUID()}.${ext}`;
+    const buffer = Buffer.from(await file.arrayBuffer());
+    await writeFile(path.join(PRODUCT_DIR, filename), buffer);
+    urls.push(`/api/uploads/${filename}`);
+  }
+
   const product = await prisma.product.create({
     data: {
       ...parsed.data,
       authorId: user.id,
+      images: {
+        create: urls.map((url, i) => ({ url, order: i })),
+      },
     },
+    include: { images: true },
   });
 
   return NextResponse.json({ product });
