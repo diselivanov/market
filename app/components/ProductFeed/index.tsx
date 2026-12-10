@@ -6,6 +6,7 @@ import Input from '@/app/components/Input';
 import ProductCard from '@/app/components/ProductCard';
 import Button from '../Button';
 import Icon from '../Icon';
+import Loader from '../Loader';
 import styles from './index.module.css';
 
 type Product = {
@@ -444,8 +445,8 @@ export default function ProductFeed({
       </div>
 
       <div ref={sentinelRef} className={styles.sentinel}>
-        {searching && 'Загрузка...'}
-        {!searching && loading && 'Загрузка...'}
+        {searching && <Loader />}
+        {!searching && loading && <Loader />}
         {!searching && !hasMore && products.length > 0 && 'Больше товаров нет'}
       </div>
     </>
