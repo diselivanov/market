@@ -12,9 +12,38 @@
   gap: var(--sp-3);
 }
 
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.actions {
+  display: flex;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
 .title {
   font-size: var(--fs-md);
   font-weight: 500;
+}
+
+.editLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--fg);
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  white-space: nowrap;
+  transition: background 0.1s ease;
+}
+
+.editLink:hover {
+  background: var(--bg-tertiary);
 }
 
 .price {

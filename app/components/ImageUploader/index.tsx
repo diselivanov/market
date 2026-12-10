@@ -5,9 +5,12 @@ import Image from 'next/image';
 import { useAlert } from '@/app/components/Alert';
 import styles from './index.module.css';
 
+export type UploaderImage =
+  { kind: 'file'; file: File } | { kind: 'url'; id: string; url: string };
+
 type Props = {
-  value: File[];
-  onChange: (files: File[]) => void;
+  value: UploaderImage[];
+  onChange: (images: UploaderImage[]) => void;
   max?: number;
 };
 
@@ -25,35 +28,44 @@ export default function ImageUploader({ value, onChange, max = 10 }: Props) {
     if (selected.length < files.length) {
       show(`Можно добавить ещё ${remaining}`);
     }
-    onChange([...value, ...selected]);
+    onChange([
+      ...value,
+      ...selected.map<UploaderImage>((file) => ({ kind: 'file', file })),
+    ]);
   };
 
   const onRemove = (index: number) => {
     onChange(value.filter((_, i) => i !== index));
   };
 
+  const getSrc = (img: UploaderImage) =>
+    img.kind === 'file' ? URL.createObjectURL(img.file) : img.url;
+
   return (
     <div className={styles.wrap}>
       <div className={styles.grid}>
-        {value.map((file, i) => (
-          <div key={`${file.name}-${i}`} className={styles.item}>
-            <Image
-              src={URL.createObjectURL(file)}
-              alt={file.name}
-              width={90}
-              height={90}
-              className={styles.image}
-              unoptimized
-            />
-            <button
-              type="button"
-              className={styles.remove}
-              onClick={() => onRemove(i)}
-            >
-              ×
-            </button>
-          </div>
-        ))}
+        {value.map((img, i) => {
+          const key = img.kind === 'file' ? `${img.file.name}-${i}` : img.id;
+          return (
+            <div key={key} className={styles.item}>
+              <Image
+                src={getSrc(img)}
+                alt={img.kind === 'file' ? img.file.name : 'Фото'}
+                width={90}
+                height={90}
+                className={styles.image}
+                unoptimized
+              />
+              <button
+                type="button"
+                className={styles.remove}
+                onClick={() => onRemove(i)}
+              >
+                ×
+              </button>
+            </div>
+          );
+        })}
 
         {value.length < max && (
           <button
