@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { randomUUID } from 'crypto';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/app/lib/prisma';
 import { getCurrentUser } from '@/app/lib/auth/user';
 import {
@@ -19,11 +20,27 @@ const serverSchema = z.object({
 
 const PRODUCT_DIR = path.join(process.cwd(), 'uploads', 'products');
 
+const SORTS: Record<
+  'new' | 'cheap' | 'expensive',
+  Prisma.ProductOrderByWithRelationInput[]
+> = {
+  new: [{ createdAt: 'desc' }, { id: 'desc' }],
+  cheap: [{ price: 'asc' }, { id: 'asc' }],
+  expensive: [{ price: 'desc' }, { id: 'desc' }],
+};
+
+type SortKey = keyof typeof SORTS;
+
+function parseSort(raw: string | null): SortKey {
+  return raw === 'cheap' || raw === 'expensive' ? raw : 'new';
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const cursor = searchParams.get('cursor');
   const take = Math.min(Number(searchParams.get('take')) || 20, 50);
   const q = (searchParams.get('q') ?? '').trim();
+  const sort = parseSort(searchParams.get('sort'));
 
   const where =
     q.length >= 2
@@ -34,7 +51,7 @@ export async function GET(request: Request) {
 
   const items = await prisma.product.findMany({
     where,
-    orderBy: { createdAt: 'desc' },
+    orderBy: SORTS[sort],
     include: { images: { orderBy: { order: 'asc' } } },
     take: take + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),

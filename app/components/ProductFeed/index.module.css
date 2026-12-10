@@ -1,6 +1,74 @@
-.search {
+.toolbar {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
   margin-bottom: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.search {
+  flex: 1;
+  min-width: 240px;
   max-width: 480px;
+}
+
+.sortWrap {
+  position: relative;
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: background 0.1s ease;
+}
+
+.sortButton:hover {
+  background: var(--bg-secondary);
+}
+
+.chevron {
+  color: var(--fg-secondary);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + var(--sp-1));
+  z-index: 20;
+  min-width: 180px;
+  list-style: none;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.option {
+  display: block;
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  text-align: left;
+  color: var(--fg);
+  background: transparent;
+  border: none;
+  transition: background 0.1s ease;
+}
+
+.option:hover {
+  background: var(--bg-secondary);
+}
+
+.optionActive {
+  background: var(--bg-secondary);
 }
 
 .grid {

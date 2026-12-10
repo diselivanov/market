@@ -13,35 +13,49 @@ type Product = {
   images: { url: string }[];
 };
 
+type SortKey = 'new' | 'cheap' | 'expensive';
+
 type Props = {
   initial: Product[];
   initialHasMore: boolean;
   initialQuery: string;
+  initialSort: SortKey;
 };
 
 const PAGE_SIZE = 20;
 const DEBOUNCE_MS = 300;
 const MIN_QUERY = 2;
 
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: 'new', label: 'Сначала новые' },
+  { value: 'cheap', label: 'Сначала дешёвые' },
+  { value: 'expensive', label: 'Сначала дорогие' },
+];
+
 export default function ProductFeed({
   initial,
   initialHasMore,
   initialQuery,
+  initialSort,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
 
   const [query, setQuery] = useState(initialQuery);
   const [activeQuery, setActiveQuery] = useState(initialQuery);
+  const [sort, setSort] = useState<SortKey>(initialSort);
+  const [sortOpen, setSortOpen] = useState(false);
   const [products, setProducts] = useState<Product[]>(initial);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
   const [searching, setSearching] = useState(false);
 
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const sortWrapRef = useRef<HTMLDivElement>(null);
   const loadingRef = useRef(false);
   const hasMoreRef = useRef(initialHasMore);
   const queryRef = useRef(initialQuery);
+  const sortRef = useRef<SortKey>(initialSort);
   const cursorRef = useRef<string | null>(
     initial[initial.length - 1]?.id ?? null,
   );
@@ -50,12 +64,14 @@ export default function ProductFeed({
 
   const fetchPage = async (
     q: string,
+    s: SortKey,
     cursor: string | null,
   ): Promise<{ items: Product[]; hasMore: boolean } | null> => {
     const params = new URLSearchParams();
     if (cursor) params.set('cursor', cursor);
     params.set('take', String(PAGE_SIZE));
     if (q) params.set('q', q);
+    params.set('sort', s);
 
     const res = await fetch(`/api/products?${params.toString()}`);
     if (!res.ok) return null;
@@ -67,7 +83,11 @@ export default function ProductFeed({
     loadingRef.current = true;
     setLoading(true);
 
-    const json = await fetchPage(queryRef.current, cursorRef.current);
+    const json = await fetchPage(
+      queryRef.current,
+      sortRef.current,
+      cursorRef.current,
+    );
 
     if (!json) {
       loadingRef.current = false;
@@ -91,12 +111,12 @@ export default function ProductFeed({
     setLoading(false);
   }, []);
 
-  const runSearch = useCallback(
-    async (q: string) => {
+  const reload = useCallback(
+    async (q: string, s: SortKey) => {
       const id = ++requestIdRef.current;
       setSearching(true);
 
-      const json = await fetchPage(q, null);
+      const json = await fetchPage(q, s, null);
 
       if (id !== requestIdRef.current) return;
 
@@ -113,9 +133,12 @@ export default function ProductFeed({
       setActiveQuery(q);
 
       setSearching(false);
-      router.replace(q ? `${pathname}?q=${encodeURIComponent(q)}` : pathname, {
-        scroll: false,
-      });
+
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (s !== 'new') params.set('sort', s);
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
     [pathname, router],
   );
@@ -129,8 +152,17 @@ export default function ProductFeed({
     debounceRef.current = setTimeout(() => {
       const effective = q.length >= MIN_QUERY ? q : '';
       queryRef.current = effective;
-      runSearch(effective);
+      reload(effective, sortRef.current);
     }, DEBOUNCE_MS);
+  };
+
+  const onSelectSort = (value: SortKey) => {
+    setSortOpen(false);
+    if (value === sortRef.current) return;
+    setSort(value);
+    sortRef.current = value;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    reload(queryRef.current, value);
   };
 
   useEffect(() => {
@@ -149,20 +181,82 @@ export default function ProductFeed({
   }, [loadMore]);
 
   useEffect(() => {
+    if (!sortOpen) return;
+    const onClickOutside = (e: MouseEvent) => {
+      if (!sortWrapRef.current) return;
+      if (!sortWrapRef.current.contains(e.target as Node)) {
+        setSortOpen(false);
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSortOpen(false);
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onClickOutside);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, [sortOpen]);
+
+  useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, []);
 
+  const currentLabel =
+    SORT_OPTIONS.find((o) => o.value === sort)?.label ?? 'Сортировка';
+
   return (
     <>
-      <div className={styles.search}>
-        <Input
-          placeholder="Поиск по названию и описанию"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          aria-label="Поиск товаров"
-        />
+      <div className={styles.toolbar}>
+        <div className={styles.search}>
+          <Input
+            placeholder="Поиск по названию и описанию"
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            aria-label="Поиск товаров"
+          />
+        </div>
+
+        <div className={styles.sortWrap} ref={sortWrapRef}>
+          <button
+            type="button"
+            className={styles.sortButton}
+            onClick={() => setSortOpen((v) => !v)}
+            aria-haspopup="listbox"
+            aria-expanded={sortOpen}
+          >
+            <span>{currentLabel}</span>
+            <span
+              className={`${styles.chevron} ${sortOpen ? styles.chevronOpen : ''}`}
+              aria-hidden
+            >
+              ▾
+            </span>
+          </button>
+
+          {sortOpen && (
+            <ul className={styles.menu} role="listbox">
+              {SORT_OPTIONS.map((o) => (
+                <li key={o.value}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={o.value === sort}
+                    className={`${styles.option} ${
+                      o.value === sort ? styles.optionActive : ''
+                    }`}
+                    onClick={() => onSelectSort(o.value)}
+                  >
+                    {o.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
       {products.length === 0 && !searching && (
@@ -178,7 +272,7 @@ export default function ProductFeed({
       </div>
 
       <div ref={sentinelRef} className={styles.sentinel}>
-        {searching && 'Поиск...'}
+        {searching && 'Загрузка...'}
         {!searching && loading && 'Загрузка...'}
         {!searching && !hasMore && products.length > 0 && 'Больше товаров нет'}
       </div>
