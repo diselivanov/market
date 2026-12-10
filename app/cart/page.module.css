@@ -1,0 +1,13 @@
+.page {
+  padding: var(--sp-5);
+}
+
+.title {
+  font-size: var(--fs-md);
+  font-weight: 500;
+  margin-bottom: var(--sp-4);
+}
+
+.link {
+  color: var(--primary);
+}

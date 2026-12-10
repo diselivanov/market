@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { getCurrentUser } from '@/app/lib/auth/user';
+import { getCartCount } from '@/app/lib/cart';
 import LogoutButton from './LogoutButton';
 import styles from './index.module.css';
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
+  const cartCount = user ? await getCartCount(user.id) : 0;
 
   return (
     <div className={styles.layout}>
@@ -21,6 +23,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
                   Создать товар
                 </Link>
               )}
+              <Link className={styles.link} href="/cart">
+                Корзина{cartCount > 0 ? ` (${cartCount})` : ''}
+              </Link>
               <Link className={styles.link} href="/profile">
                 Профиль
               </Link>

@@ -5,6 +5,7 @@ import { prisma } from '@/app/lib/prisma';
 import { getCurrentUser } from '@/app/lib/auth/user';
 import ProductGallery from './ProductGallery';
 import DeleteProductButton from './DeleteProductButton';
+import AddToCartButton from './AddToCartButton';
 import styles from './page.module.css';
 
 type Props = {
@@ -47,6 +48,7 @@ export default async function ProductPage({ params }: Props) {
               />
             </div>
           )}
+          <AddToCartButton productId={product.id} />
         </div>
         <div className={styles.price}>
           {product.price.toLocaleString('ru-RU')} ₽

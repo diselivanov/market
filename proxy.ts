@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { TOKEN_COOKIE, verifyToken } from '@/app/lib/auth/jwt';
 
 const guestRoutes = ['/login', '/register'];
-const authRoutes = ['/profile', '/products/new'];
+const authRoutes = ['/profile', '/products/new', '/cart'];
 const adminRoutePattern = /^\/products\/[^/]+\/edit$/;
 
 export async function proxy(request: NextRequest) {
@@ -33,5 +33,6 @@ export const config = {
     '/profile',
     '/products/new',
     '/products/:id/edit',
+    '/cart',
   ],
 };
