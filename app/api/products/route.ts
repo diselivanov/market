@@ -23,8 +23,17 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const cursor = searchParams.get('cursor');
   const take = Math.min(Number(searchParams.get('take')) || 20, 50);
+  const q = (searchParams.get('q') ?? '').trim();
+
+  const where =
+    q.length >= 2
+      ? {
+          OR: [{ title: { contains: q } }, { description: { contains: q } }],
+        }
+      : {};
 
   const items = await prisma.product.findMany({
+    where,
     orderBy: { createdAt: 'desc' },
     include: { images: { orderBy: { order: 'asc' } } },
     take: take + 1,
