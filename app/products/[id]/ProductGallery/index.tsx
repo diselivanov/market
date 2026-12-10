@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import Icon from '@/app/components/Icon';
 import styles from './index.module.css';
 
 type Props = {
@@ -36,7 +37,7 @@ export default function ProductGallery({ images, title }: Props) {
               onClick={() => setIndex((i) => (i - 1 + count) % count)}
               aria-label="Предыдущее фото"
             >
-              ‹
+              <Icon name="chevronLeft" size={20} />
             </button>
             <button
               type="button"
@@ -44,7 +45,7 @@ export default function ProductGallery({ images, title }: Props) {
               onClick={() => setIndex((i) => (i + 1) % count)}
               aria-label="Следующее фото"
             >
-              ›
+              <Icon name="chevronRight" size={20} />
             </button>
           </>
         )}

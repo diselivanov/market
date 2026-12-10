@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import Image from 'next/image';
 import { useAlert } from '@/app/components/Alert';
+import Icon from '../Icon';
 import styles from './index.module.css';
 
 export type UploaderImage =
@@ -61,7 +62,7 @@ export default function ImageUploader({ value, onChange, max = 10 }: Props) {
                 className={styles.remove}
                 onClick={() => onRemove(i)}
               >
-                ×
+                <Icon name="cross" size={14} /><Icon name="cross" size={14} />
               </button>
             </div>
           );
@@ -73,7 +74,7 @@ export default function ImageUploader({ value, onChange, max = 10 }: Props) {
             className={styles.add}
             onClick={() => fileRef.current?.click()}
           >
-            +
+            <Icon name="imagePlus" size={24} />
           </button>
         )}
       </div>

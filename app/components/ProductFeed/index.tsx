@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Input from '@/app/components/Input';
 import ProductCard from '@/app/components/ProductCard';
 import Button from '../Button';
+import Icon from '../Icon';
 import styles from './index.module.css';
 
 type Product = {
@@ -355,7 +356,7 @@ export default function ProductFeed({
               className={`${styles.chevron} ${sortOpen ? styles.chevronOpen : ''}`}
               aria-hidden
             >
-              ▾
+              <Icon name="chevronDown" size={14} />
             </span>
           </button>
 

@@ -33,6 +33,8 @@
 }
 
 .chevron {
+  display: flex;
+  align-items: center;
   color: var(--fg-secondary);
 }
 
