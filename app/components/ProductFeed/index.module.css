@@ -71,6 +71,87 @@
   background: var(--bg-secondary);
 }
 
+.filters {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-4);
+}
+
+.priceGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.priceRange {
+  display: flex;
+}
+
+.priceInput {
+  width: 120px;
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  outline: none;
+}
+
+.priceInput::-webkit-outer-spin-button,
+.priceInput::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.priceInput {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.priceInputLeft {
+  border-top-left-radius: var(--radius-md);
+  border-bottom-left-radius: var(--radius-md);
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.priceInputRight {
+  border-left: none;
+  border-top-right-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.presets {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.preset {
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.preset:hover {
+  background: var(--bg-secondary);
+}
+
+.presetActive {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+
+.presetActive:hover {
+  background: var(--primary);
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

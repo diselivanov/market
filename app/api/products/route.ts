@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/app/lib/prisma';
 import { getCurrentUser } from '@/app/lib/auth/user';
 import {
@@ -10,6 +9,7 @@ import {
   MAX_IMAGE_SIZE,
   ALLOWED_IMAGE_TYPES,
 } from '@/app/lib/schemas/product';
+import { buildProductQuery, getOrderBy } from '@/app/lib/products/query';
 import { z } from 'zod';
 
 const serverSchema = z.object({
@@ -20,38 +20,21 @@ const serverSchema = z.object({
 
 const PRODUCT_DIR = path.join(process.cwd(), 'uploads', 'products');
 
-const SORTS: Record<
-  'new' | 'cheap' | 'expensive',
-  Prisma.ProductOrderByWithRelationInput[]
-> = {
-  new: [{ createdAt: 'desc' }, { id: 'desc' }],
-  cheap: [{ price: 'asc' }, { id: 'asc' }],
-  expensive: [{ price: 'desc' }, { id: 'desc' }],
-};
-
-type SortKey = keyof typeof SORTS;
-
-function parseSort(raw: string | null): SortKey {
-  return raw === 'cheap' || raw === 'expensive' ? raw : 'new';
-}
-
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const cursor = searchParams.get('cursor');
   const take = Math.min(Number(searchParams.get('take')) || 20, 50);
-  const q = (searchParams.get('q') ?? '').trim();
-  const sort = parseSort(searchParams.get('sort'));
 
-  const where =
-    q.length >= 2
-      ? {
-          OR: [{ title: { contains: q } }, { description: { contains: q } }],
-        }
-      : {};
+  const { where, sort } = buildProductQuery({
+    q: searchParams.get('q'),
+    minPrice: searchParams.get('minPrice'),
+    maxPrice: searchParams.get('maxPrice'),
+    sort: searchParams.get('sort'),
+  });
 
   const items = await prisma.product.findMany({
     where,
-    orderBy: SORTS[sort],
+    orderBy: getOrderBy(sort),
     include: { images: { orderBy: { order: 'asc' } } },
     take: take + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),

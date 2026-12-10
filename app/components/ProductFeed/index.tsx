@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Input from '@/app/components/Input';
 import ProductCard from '@/app/components/ProductCard';
+import Button from '../Button';
 import styles from './index.module.css';
 
 type Product = {
@@ -20,6 +21,8 @@ type Props = {
   initialHasMore: boolean;
   initialQuery: string;
   initialSort: SortKey;
+  initialMinPrice: number | null;
+  initialMaxPrice: number | null;
 };
 
 const PAGE_SIZE = 20;
@@ -32,11 +35,34 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'expensive', label: 'Сначала дорогие' },
 ];
 
+type PricePreset = {
+  id: string;
+  label: string;
+  min: number | null;
+  max: number | null;
+};
+
+const PRICE_PRESETS: PricePreset[] = [
+  { id: 'lt1000', label: 'до 1000 ₽', min: null, max: 1000 },
+  { id: '1000-5000', label: '1000–5000 ₽', min: 1000, max: 5000 },
+  { id: 'gt5000', label: 'от 5000 ₽', min: 5000, max: null },
+];
+
+function parsePriceInput(value: string): number | null {
+  const trimmed = value.trim();
+  if (trimmed === '') return null;
+  const n = Number(trimmed);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.floor(n);
+}
+
 export default function ProductFeed({
   initial,
   initialHasMore,
   initialQuery,
   initialSort,
+  initialMinPrice,
+  initialMaxPrice,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -45,6 +71,14 @@ export default function ProductFeed({
   const [activeQuery, setActiveQuery] = useState(initialQuery);
   const [sort, setSort] = useState<SortKey>(initialSort);
   const [sortOpen, setSortOpen] = useState(false);
+  const [minPrice, setMinPrice] = useState<number | null>(initialMinPrice);
+  const [maxPrice, setMaxPrice] = useState<number | null>(initialMaxPrice);
+  const [minPriceInput, setMinPriceInput] = useState(
+    initialMinPrice != null ? String(initialMinPrice) : '',
+  );
+  const [maxPriceInput, setMaxPriceInput] = useState(
+    initialMaxPrice != null ? String(initialMaxPrice) : '',
+  );
   const [products, setProducts] = useState<Product[]>(initial);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
@@ -56,15 +90,20 @@ export default function ProductFeed({
   const hasMoreRef = useRef(initialHasMore);
   const queryRef = useRef(initialQuery);
   const sortRef = useRef<SortKey>(initialSort);
+  const minPriceRef = useRef<number | null>(initialMinPrice);
+  const maxPriceRef = useRef<number | null>(initialMaxPrice);
   const cursorRef = useRef<string | null>(
     initial[initial.length - 1]?.id ?? null,
   );
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const priceDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestIdRef = useRef(0);
 
   const fetchPage = async (
     q: string,
     s: SortKey,
+    mn: number | null,
+    mx: number | null,
     cursor: string | null,
   ): Promise<{ items: Product[]; hasMore: boolean } | null> => {
     const params = new URLSearchParams();
@@ -72,6 +111,8 @@ export default function ProductFeed({
     params.set('take', String(PAGE_SIZE));
     if (q) params.set('q', q);
     params.set('sort', s);
+    if (mn != null) params.set('minPrice', String(mn));
+    if (mx != null) params.set('maxPrice', String(mx));
 
     const res = await fetch(`/api/products?${params.toString()}`);
     if (!res.ok) return null;
@@ -86,6 +127,8 @@ export default function ProductFeed({
     const json = await fetchPage(
       queryRef.current,
       sortRef.current,
+      minPriceRef.current,
+      maxPriceRef.current,
       cursorRef.current,
     );
 
@@ -112,11 +155,11 @@ export default function ProductFeed({
   }, []);
 
   const reload = useCallback(
-    async (q: string, s: SortKey) => {
+    async (q: string, s: SortKey, mn: number | null, mx: number | null) => {
       const id = ++requestIdRef.current;
       setSearching(true);
 
-      const json = await fetchPage(q, s, null);
+      const json = await fetchPage(q, s, mn, mx, null);
 
       if (id !== requestIdRef.current) return;
 
@@ -134,10 +177,12 @@ export default function ProductFeed({
 
       setSearching(false);
 
-      const params = new URLSearchParams();
-      if (q) params.set('q', q);
-      if (s !== 'new') params.set('sort', s);
-      const qs = params.toString();
+      const sp = new URLSearchParams();
+      if (q) sp.set('q', q);
+      if (s !== 'new') sp.set('sort', s);
+      if (mn != null) sp.set('minPrice', String(mn));
+      if (mx != null) sp.set('maxPrice', String(mx));
+      const qs = sp.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
     [pathname, router],
@@ -152,7 +197,12 @@ export default function ProductFeed({
     debounceRef.current = setTimeout(() => {
       const effective = q.length >= MIN_QUERY ? q : '';
       queryRef.current = effective;
-      reload(effective, sortRef.current);
+      reload(
+        effective,
+        sortRef.current,
+        minPriceRef.current,
+        maxPriceRef.current,
+      );
     }, DEBOUNCE_MS);
   };
 
@@ -162,7 +212,78 @@ export default function ProductFeed({
     setSort(value);
     sortRef.current = value;
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    reload(queryRef.current, value);
+    reload(queryRef.current, value, minPriceRef.current, maxPriceRef.current);
+  };
+
+  const applyPrice = (mn: number | null, mx: number | null) => {
+    setMinPrice(mn);
+    setMaxPrice(mx);
+    minPriceRef.current = mn;
+    maxPriceRef.current = mx;
+    reload(queryRef.current, sortRef.current, mn, mx);
+  };
+
+  const onMinPriceChange = (value: string) => {
+    setMinPriceInput(value);
+    if (priceDebounceRef.current) clearTimeout(priceDebounceRef.current);
+    priceDebounceRef.current = setTimeout(() => {
+      const mn = parsePriceInput(value);
+      let mx = maxPriceRef.current;
+      if (mn != null && mx != null && mn > mx) mx = mn;
+      applyPrice(mn, mx);
+      if (mx !== maxPriceRef.current) {
+        setMaxPriceInput(mx != null ? String(mx) : '');
+      }
+    }, DEBOUNCE_MS);
+  };
+
+  const onMaxPriceChange = (value: string) => {
+    setMaxPriceInput(value);
+    if (priceDebounceRef.current) clearTimeout(priceDebounceRef.current);
+    priceDebounceRef.current = setTimeout(() => {
+      const mx = parsePriceInput(value);
+      let mn = minPriceRef.current;
+      if (mn != null && mx != null && mn > mx) mn = mx;
+      applyPrice(mn, mx);
+      if (mn !== minPriceRef.current) {
+        setMinPriceInput(mn != null ? String(mn) : '');
+      }
+    }, DEBOUNCE_MS);
+  };
+
+  const onPresetClick = (preset: PricePreset) => {
+    const isActive = minPrice === preset.min && maxPrice === preset.max;
+    if (isActive) {
+      setMinPriceInput('');
+      setMaxPriceInput('');
+      applyPrice(null, null);
+      return;
+    }
+    setMinPriceInput(preset.min != null ? String(preset.min) : '');
+    setMaxPriceInput(preset.max != null ? String(preset.max) : '');
+    applyPrice(preset.min, preset.max);
+  };
+
+  const hasFilters =
+    activeQuery !== '' ||
+    minPrice != null ||
+    maxPrice != null ||
+    sort !== 'new';
+
+  const onReset = () => {
+    setQuery('');
+    setMinPriceInput('');
+    setMaxPriceInput('');
+    setMinPrice(null);
+    setMaxPrice(null);
+    setSort('new');
+    queryRef.current = '';
+    minPriceRef.current = null;
+    maxPriceRef.current = null;
+    sortRef.current = 'new';
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (priceDebounceRef.current) clearTimeout(priceDebounceRef.current);
+    reload('', 'new', null, null);
   };
 
   useEffect(() => {
@@ -202,6 +323,7 @@ export default function ProductFeed({
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (priceDebounceRef.current) clearTimeout(priceDebounceRef.current);
     };
   }, []);
 
@@ -259,9 +381,58 @@ export default function ProductFeed({
         </div>
       </div>
 
+      <div className={styles.filters}>
+        <div className={styles.priceGroup}>
+          <div className={styles.priceRange}>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              placeholder="Цена от"
+              value={minPriceInput}
+              onChange={(e) => onMinPriceChange(e.target.value)}
+              className={`${styles.priceInput} ${styles.priceInputLeft}`}
+              aria-label="Минимальная цена"
+            />
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              placeholder="до"
+              value={maxPriceInput}
+              onChange={(e) => onMaxPriceChange(e.target.value)}
+              className={`${styles.priceInput} ${styles.priceInputRight}`}
+              aria-label="Максимальная цена"
+            />
+          </div>
+        </div>
+
+        <div className={styles.presets}>
+          {PRICE_PRESETS.map((preset) => {
+            const active = minPrice === preset.min && maxPrice === preset.max;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={`${styles.preset} ${active ? styles.presetActive : ''}`}
+                onClick={() => onPresetClick(preset)}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {hasFilters && (
+          <Button type="button" variant="secondary" onClick={onReset}>
+            Сбросить
+          </Button>
+        )}
+      </div>
+
       {products.length === 0 && !searching && (
         <div className={styles.empty}>
-          {activeQuery ? 'Ничего не найдено' : 'Товаров пока нет'}
+          {hasFilters ? 'Ничего не найдено' : 'Товаров пока нет'}
         </div>
       )}
 

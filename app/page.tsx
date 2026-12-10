@@ -1,44 +1,32 @@
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/app/lib/prisma';
 import ProductFeed from '@/app/components/ProductFeed';
+import { buildProductQuery, getOrderBy } from '@/app/lib/products/query';
 import styles from './page.module.css';
 
 const PAGE_SIZE = 20;
 
-const SORTS: Record<'new' | 'cheap' | 'expensive', Prisma.ProductOrderByWithRelationInput[]> = {
-  new: [{ createdAt: 'desc' }, { id: 'desc' }],
-  cheap: [{ price: 'asc' }, { id: 'asc' }],
-  expensive: [{ price: 'desc' }, { id: 'desc' }],
-};
-
-type SortKey = keyof typeof SORTS;
-
-function parseSort(raw: string | undefined): SortKey {
-  return raw === 'cheap' || raw === 'expensive' ? raw : 'new';
-}
-
 type Props = {
-  searchParams: Promise<{ q?: string; sort?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    sort?: string;
+    minPrice?: string;
+    maxPrice?: string;
+  }>;
 };
 
 export default async function Home({ searchParams }: Props) {
-  const { q: rawQ, sort: rawSort } = await searchParams;
-  const q = (rawQ ?? '').trim();
-  const sort = parseSort(rawSort);
-  const hasQuery = q.length >= 2;
+  const sp = await searchParams;
 
-  const where = hasQuery
-    ? {
-        OR: [
-          { title: { contains: q } },
-          { description: { contains: q } },
-        ],
-      }
-    : {};
+  const { q, minPrice, maxPrice, sort, where } = buildProductQuery({
+    q: sp.q,
+    sort: sp.sort,
+    minPrice: sp.minPrice,
+    maxPrice: sp.maxPrice,
+  });
 
   const products = await prisma.product.findMany({
     where,
-    orderBy: SORTS[sort],
+    orderBy: getOrderBy(sort),
     include: { images: { orderBy: { order: 'asc' } } },
     take: PAGE_SIZE,
   });
@@ -51,8 +39,10 @@ export default async function Home({ searchParams }: Props) {
       <ProductFeed
         initial={products}
         initialHasMore={products.length < total}
-        initialQuery={hasQuery ? q : ''}
+        initialQuery={q.length >= 2 ? q : ''}
         initialSort={sort}
+        initialMinPrice={minPrice}
+        initialMaxPrice={maxPrice}
       />
     </div>
   );
