@@ -62,7 +62,7 @@ export default function ImageUploader({ value, onChange, max = 10 }: Props) {
                 className={styles.remove}
                 onClick={() => onRemove(i)}
               >
-                <Icon name="cross" size={14} /><Icon name="cross" size={14} />
+                <Icon name="cross" size={14} />
               </button>
             </div>
           );

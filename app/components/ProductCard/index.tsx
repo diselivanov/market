@@ -42,19 +42,15 @@ export default function ProductCard({ product }: Props) {
         onMouseMove={onMouseMove}
         onMouseLeave={() => setIndex(0)}
       >
-        {cover ? (
-          <Image
-            src={cover}
-            alt={product.title}
-            width={240}
-            height={240}
-            className={styles.image}
-            unoptimized
-            draggable={false}
-          />
-        ) : (
-          <div className={styles.placeholder} />
-        )}
+        <Image
+          src={cover ?? '/placeholder.png'}
+          alt={product.title}
+          width={240}
+          height={240}
+          className={styles.image}
+          unoptimized
+          draggable={false}
+        />
 
         {count > 1 && (
           <div className={styles.dots}>

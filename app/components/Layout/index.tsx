@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { getCurrentUser } from '@/app/lib/auth/user';
 import { getCartCount } from '@/app/lib/cart';
@@ -13,7 +14,14 @@ export default async function Layout({ children }: { children: ReactNode }) {
     <div className={styles.layout}>
       <header className={styles.header}>
         <Link href="/" className={styles.logo}>
-          Лого
+          <Image
+            src="/logo.png"
+            alt="Лого"
+            width={150}
+            height={60}
+            priority
+            style={{ width: 'auto', height: '100%' }}
+          />
         </Link>
         <nav className={styles.nav}>
           {user ? (

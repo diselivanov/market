@@ -14,7 +14,9 @@
 }
 
 .logo {
-  color: var(--fg);
+  display: flex;
+  align-items: center;
+  height: 26px;
 }
 
 .nav {

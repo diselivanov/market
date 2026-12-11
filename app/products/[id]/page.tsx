@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -11,6 +12,34 @@ import styles from './page.module.css';
 type Props = {
   params: Promise<{ id: string }>;
 };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  const product = await prisma.product.findUnique({
+    where: { id },
+    select: {
+      title: true,
+      description: true,
+      images: { take: 1, orderBy: { order: 'asc' } },
+    },
+  });
+
+  if (!product) {
+    return { title: 'Товар не найден' };
+  }
+
+  const image = product.images[0]?.url;
+
+  return {
+    title: product.title,
+    description: product.description ?? undefined,
+    openGraph: {
+      title: product.title,
+      description: product.description ?? undefined,
+      images: image ? [image] : undefined,
+    },
+  };
+}
 
 export default async function ProductPage({ params }: Props) {
   const { id } = await params;

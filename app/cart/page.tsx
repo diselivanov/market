@@ -1,8 +1,14 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getSessionUserId } from '@/app/lib/auth/session';
 import { getCart } from '@/app/lib/cart';
 import CartView from './CartView';
 import styles from './page.module.css';
+
+export const metadata: Metadata = {
+  title: 'Корзина',
+  description: 'Корзина товаров',
+};
 
 export default async function CartPage() {
   const userId = await getSessionUserId();

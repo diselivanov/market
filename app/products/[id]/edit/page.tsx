@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { redirect, notFound } from 'next/navigation';
 import { prisma } from '@/app/lib/prisma';
 import { getCurrentUser } from '@/app/lib/auth/user';
@@ -5,6 +6,10 @@ import ProductEditForm from './ProductEditForm';
 
 type Props = {
   params: Promise<{ id: string }>;
+};
+
+export const metadata: Metadata = {
+  title: 'Редактировать товар',
 };
 
 export default async function EditProductPage({ params }: Props) {
